@@ -1,0 +1,7 @@
+# Links the weekly link check must skip.
+#
+# github.com file pages (blob/...) answer the link checker with intermittent 503s
+# while the same file loads fine in a browser and via raw.githubusercontent.com.
+# The links point at files in this very repository, so skipping them only stops
+# the false alarms.
+^https://github\.com/cvxgrp/[^/]+/blob/
