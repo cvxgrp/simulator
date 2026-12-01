@@ -1,5 +1,5 @@
 repository: "jebel-quant/rhiza"
-ref: "v1.14.2"
+ref: "v1.14.3"
 
 profiles:
   - github-project
@@ -30,3 +30,7 @@ exclude:
   # delete the files — an excluded path is never treated as an orphan.
   - .github/rulesets/main-branch-protection.json
   - .github/rulesets/tag-protection.json
+
+  # The daily sync workflow. Template updates are applied by hand with
+  # `/rhiza:update` instead; excluding it stops a sync from re-adding it.
+  - .github/workflows/rhiza_sync.yml
