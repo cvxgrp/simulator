@@ -115,6 +115,18 @@ ci-os-matrix = ["ubuntu-latest", "macos-latest", "windows-latest"]
 # there means no `notebooks/*.html` is ever exported.
 marimo-folder = "book/marimo/notebooks"
 
+# The `license` gate runs `pip-licenses --fail-on=GPL;LGPL;AGPL --partial-match`
+# with pip-licenses unpinned. 6.0.0 (2026-12-02) stopped reporting the trove
+# classifier and now reports the full licence text, which for scipy includes the
+# notices of libraries bundled in its binary wheels: scipy's own licence is
+# BSD-3-Clause, but it bundles libgfortran/libgcc under
+# `GPL-3.0-or-later WITH GCC-exception-3.1` (the runtime exception exists so
+# non-GPL programs can link it). The substring "GPL" then fails the scan, a false
+# positive. `docutils` is not listed: rhiza-task appends it itself whenever the
+# marimo tasks are registered, and still does when this list is set. Drop this
+# once rhiza-task pins pip-licenses or reads classifiers again.
+license-ignore-packages = ["scipy"]
+
 # Not set, on purpose. This list is what stops the next person re-adding them:
 #   source-folder         -- `.rhiza/.env` said `src`, already the CLI default.
 #   mkdocs-extra-packages -- the deleted Makefile carried only
@@ -123,9 +135,6 @@ marimo-folder = "book/marimo/notebooks"
 #                            setting REPLACES the default, so the line becomes the one
 #                            someone edits to add a package, silently dropping mkdocstrings
 #                            from the book build.
-#   license-ignore-packages -- the only source was `LICENSE_IGNORE_PACKAGES += docutils` in
-#                            the template's own marimo.mk. rhiza-task appends docutils itself
-#                            whenever marimo is in the task registry, which it is here.
 #   pytest-rhiza          -- no `RHIZA_CHECKS_VERSION` existed anywhere in the make layer;
 #                            this repo ran the in-tree `.rhiza/tests/` suite that v1.4.2
 #                            retires. Adopting the CLI's default is therefore an upgrade
