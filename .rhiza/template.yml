@@ -31,6 +31,14 @@ exclude:
   - .github/rulesets/main-branch-protection.json
   - .github/rulesets/tag-protection.json
 
+  # The template's release workflow and the publisher script only it runs. PyPI's
+  # trusted publisher for this package is registered for .github/workflows/release.yml,
+  # which this repository cannot change, so the template workflow could never upload;
+  # release.yml, owned here, now carries its tag checks, build checks, attestations and
+  # release notes. Excluding the paths does not delete them; they were removed by hand.
+  - .github/workflows/rhiza_release.yml
+  - .rhiza/scripts/release_publish.py
+
   # The daily sync workflow. Template updates are applied by hand with
   # `/rhiza:update` instead; excluding it stops a sync from re-adding it.
   - .github/workflows/rhiza_sync.yml
