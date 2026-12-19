@@ -1,57 +1,265 @@
-# This is NOT a duplicate of rhiza_release.yml — do not "consolidate" the two.
+# Release cvxcla: validate the tag, build and attest the distributions, publish them to
+# PyPI, then publish the GitHub release.
 #
-# The split is deliberate. pyproject.toml carries the `Private :: Do Not Upload`
-# classifier, which rhiza_release.yml greps for and, finding it, skips its own
-# PyPI publish step. rhiza_release.yml therefore does the tag, the GitHub release
-# and the changelog; this file is the *only* thing that publishes to PyPI.
-# Deleting it stops releases reaching PyPI entirely.
+# This file is owned here, not synced from the Rhiza template. Its name and its `release`
+# environment are what PyPI's trusted publisher for this package is registered against;
+# the template's rhiza_release.yml, whose uploads PyPI does not accept, is excluded in
+# .rhiza/template.yml, and this repository cannot change that registration.
 #
-# It cannot be folded into rhiza_release.yml either: PyPI Trusted Publishing
-# (OIDC) validates the exact workflow file path and repository that invokes
-# pypa/gh-action-pypi-publish, and the configured publisher names this file.
-#
-# Publishing is manual (workflow_dispatch) and has to be triggered after the
-# version bump lands.
+# A release is a pushed annotated tag vX.Y.Z on the merged "chore: release vX.Y.Z" commit.
+# workflow_dispatch re-runs one for an existing tag, e.g. after a failed upload: the PyPI
+# upload skips files already there, and the GitHub release is updated in place.
+
 name: RELEASE TO PYPI
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "The existing release tag to (re)publish, e.g. v3.1.3"
+        required: true
+        type: string
 
 permissions:
   contents: read
-  id-token: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Build and Publish to PyPI
+  tag:
+    name: Validate tag
     runs-on: ubuntu-latest
-    environment: release
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
-      - name: Get latest tag
-        id: latest_tag
+      - name: Resolve the tag
+        id: tag
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName')
+          if [[ ! "$TAG" =~ ^v[0-9]+(\.[0-9]+)*([a-zA-Z0-9.+-]*)$ ]]; then
+            echo "::error::'$TAG' is not a release tag (vX.Y.Z)"
+            exit 1
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: Checkout at latest tag
-        uses: actions/checkout@v6.1.0
+      - name: Checkout the tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ steps.latest_tag.outputs.tag }}
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v7.6.0
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.10.7"
+          enable-cache: false # a tag-triggered job must not restore a cache a PR run wrote
 
-      - name: Build
-        run: uvx hatch build
+      - name: Ensure the tag is on the default branch
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          # A tag left on the pre-squash commit of a release branch is on no branch:
+          # git-cliff cannot place it, and its CHANGELOG section would be lost.
+          COMMIT=$(git rev-parse "$TAG^{commit}")
+          if ! git merge-base --is-ancestor "$COMMIT" "origin/$DEFAULT_BRANCH"; then
+            echo "::error::$TAG ($COMMIT) is not on $DEFAULT_BRANCH: tag the merged release commit instead."
+            exit 1
+          fi
+          echo "$TAG ($COMMIT) is on $DEFAULT_BRANCH"
+
+      - name: Ensure the version is newer than every earlier release
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          git tag -l 'v*' | uv run --no-project --with packaging python3 -c '
+          import sys
+          from packaging.version import InvalidVersion, Version
+
+          new = Version(sys.argv[1].removeprefix("v"))
+          older = []
+          for line in sys.stdin:
+              try:
+                  older.append(Version(line.strip().removeprefix("v")))
+              except InvalidVersion:
+                  continue
+          latest = max((v for v in older if v != new), default=None)
+          if latest is not None and new <= latest:
+              print(f"::error::v{new} is not newer than the latest release v{latest}")
+              sys.exit(1)
+          print(f"v{new} is newer than v{latest}")
+          ' "$TAG"
+
+  build:
+    name: Build and attest
+    needs: tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # signs the attestations
+      attestations: write
+    steps:
+      - name: Checkout the tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: refs/tags/${{ needs.tag.outputs.tag }}
+          fetch-depth: 0 # hatch-vcs reads the version from the tag
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: false
+
+      - name: Build and check the distributions
+        # Builds dist/ and reads it back: licence files present, and a wheel rebuilt from
+        # the sdist agrees with the rest. dist/ is what the jobs below publish.
+        run: make dist-check
+
+      - name: Ensure the distributions carry the tag's version
+        env:
+          TAG: ${{ needs.tag.outputs.tag }}
+        run: |
+          # hatch-vcs falls back to a dev version when it cannot see the tag, rather
+          # than failing; this is the only place such a build is caught.
+          uv run --no-project --with packaging python3 -c '
+          import pathlib, sys
+          from packaging.utils import parse_sdist_filename, parse_wheel_filename
+          from packaging.version import Version
+
+          expected = Version(sys.argv[1].removeprefix("v"))
+          built = sorted(pathlib.Path("dist").glob("*.whl")) + sorted(pathlib.Path("dist").glob("*.tar.gz"))
+          if not built:
+              print("::error::dist/ holds no distribution")
+              sys.exit(1)
+          wrong = []
+          for path in built:
+              parse = parse_wheel_filename if path.name.endswith(".whl") else parse_sdist_filename
+              version = parse(path.name)[1]
+              print(f"{path.name}: {version}")
+              if version != expected:
+                  wrong.append(path.name)
+          if wrong:
+              print(f"::error::not at {expected}: {wrong}")
+              sys.exit(1)
+          ' "$TAG"
+
+      - name: Generate the SBOM (CycloneDX)
+        run: |
+          uv sync --all-extras --frozen
+          uvx --from 'cyclonedx-bom>=7.0.0' cyclonedx-py environment --pyproject pyproject.toml --of JSON -o sbom.cdx.json
+          uvx --from 'cyclonedx-bom>=7.0.0' cyclonedx-py environment --pyproject pyproject.toml --of XML -o sbom.cdx.xml
+
+      - name: Attest the SBOM
+        id: attest-sbom
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: sbom.cdx.json
+          sbom-path: sbom.cdx.json
+
+      - name: Attest build provenance (SLSA)
+        id: provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+
+      - name: Stage the attestation bundles as release assets
+        # Signature assets on the release are what OpenSSF Scorecard's Signed-Releases checks.
+        env:
+          SBOM_BUNDLE: ${{ steps.attest-sbom.outputs.bundle-path }}
+          PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          mkdir -p assets
+          cp sbom.cdx.json sbom.cdx.xml assets/
+          cp "$SBOM_BUNDLE" assets/sbom.cdx.json.sigstore.json
+          cp "$PROVENANCE_BUNDLE" assets/provenance.intoto.jsonl
+
+      - name: Upload the distributions
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+      - name: Upload the release assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: assets
+          path: assets/
+          if-no-files-found: error
+
+  pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release # part of the trusted publisher PyPI has registered
+    permissions:
+      id-token: write # trusted publishing
+    steps:
+      - name: Download the distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
 
       - name: Publish to PyPI
-        # Pinned to a tag rather than the moving `release/v1` branch: this is the
-        # step holding `id-token: write`. rhiza_release.yml pins the same version.
-        uses: pypa/gh-action-pypi-publish@v1.14.3
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist/
-          skip-existing: true
+          skip-existing: true # a re-run publishes what is missing
+
+  github-release:
+    name: Publish the GitHub release
+    needs: [tag, pypi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: refs/tags/${{ needs.tag.outputs.tag }}
+          fetch-depth: 0 # git-cliff reads the history up to the previous tag
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: false
+
+      - name: Write the release notes with git-cliff
+        run: uvx git-cliff --latest --output RELEASE_NOTES.md
+
+      - name: Download the distributions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Download the release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assets
+          path: assets/
+
+      - name: Publish the release
+        # After PyPI: a published release means the version is installable.
+        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
+        with:
+          tag: ${{ needs.tag.outputs.tag }}
+          name: ${{ needs.tag.outputs.tag }}
+          bodyFile: RELEASE_NOTES.md
+          artifacts: "dist/*,assets/*"
+          allowUpdates: true
+          draft: false
+          makeLatest: true
