@@ -1,13 +1,15 @@
-sha: 819ee4670f0ac5919470a6ee3ff349d354223a14
+sha: a5292800057164445c0fcd61dee788f6a0dcf931
 repo: jebel-quant/rhiza
 host: github
-ref: v1.14.3
+ref: v1.15.4
 include: []
 exclude:
 - .github/CONFIG.md
 - SECURITY.md
 - .github/rulesets/main-branch-protection.json
 - .github/rulesets/tag-protection.json
+- .github/workflows/rhiza_release.yml
+- .rhiza/scripts/release_publish.py
 - .github/workflows/rhiza_sync.yml
 templates:
 - legal
@@ -26,7 +28,6 @@ files:
 - .github/workflows/rhiza_codeql.yml
 - .github/workflows/rhiza_conda_recipe.yml
 - .github/workflows/rhiza_marimo.yml
-- .github/workflows/rhiza_release.yml
 - .github/workflows/rhiza_scorecard.yml
 - .github/workflows/rhiza_weekly.yml
 - .gitignore
@@ -35,7 +36,7 @@ files:
 - .rhiza/CODE_OF_CONDUCT.md
 - .rhiza/CONTRIBUTING.md
 - .rhiza/scripts/conda_recipe.py
-- .rhiza/scripts/release_publish.py
+- .rhiza/scripts/grayskull-requirements.txt
 - .rhiza/semgrep.yml
 - LICENSE
 - Makefile
@@ -45,6 +46,7 @@ files:
 - docs/mkdocs-base.yml
 - pytest.ini
 - ruff.toml
+- tests/test_rhiza_imports.py
 - tests/test_rhiza_packaging.py
-synced_at: '2026-12-01T11:29:14Z'
+synced_at: '2026-12-23T09:02:56Z'
 strategy: merge
