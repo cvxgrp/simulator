@@ -43,7 +43,9 @@ below summarises it.
 - `SECURITY.md` — excluded from the sync in `.rhiza/template.yml` and maintained here
 - `book/`, `web/` — notebooks and the assets they publish
 - `.rhiza/template.yml` — the template pin and the `profiles:`/`templates:`
-  selection. The one file under `.rhiza/` this repo owns.
+  selection.
+- `.rhiza/quality.md` — the quality decisions `/rhiza:quality` reads before scoring.
+  This and `template.yml` are the only files under `.rhiza/` this repo owns.
 - `local.mk` — repo-specific make targets. The `Makefile` `-include`s it, and the
   template deliberately does not ignore it.
 
