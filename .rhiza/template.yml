@@ -39,9 +39,8 @@ exclude:
   - .github/workflows/rhiza_release.yml
   - .rhiza/scripts/release_publish.py
 
-  # The conda-forge recipe workflow and the two files only it uses here: the release
-  # workflow that also ran them is excluded above. It was never run, and the package is
-  # not on conda-forge. Excluding the paths does not delete them; they were removed by hand.
+  # A recipe workflow and the two files only it uses. Not used here. Excluding the
+  # paths does not delete them; they were removed by hand.
   - .github/workflows/rhiza_conda_recipe.yml
   - .rhiza/scripts/conda_recipe.py
   - .rhiza/scripts/grayskull-requirements.txt
