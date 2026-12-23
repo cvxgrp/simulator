@@ -39,6 +39,12 @@ exclude:
   - .github/workflows/rhiza_release.yml
   - .rhiza/scripts/release_publish.py
 
+  # A recipe workflow and the two files only it uses. Not used here. Excluding the
+  # paths does not delete them; they were removed by hand.
+  - .github/workflows/rhiza_conda_recipe.yml
+  - .rhiza/scripts/conda_recipe.py
+  - .rhiza/scripts/grayskull-requirements.txt
+
   # The daily sync workflow. Template updates are applied by hand with
   # `/rhiza:update` instead; excluding it stops a sync from re-adding it.
   - .github/workflows/rhiza_sync.yml
