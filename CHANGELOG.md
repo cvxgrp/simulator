@@ -5,6 +5,117 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.6.0] - 2026-12-23
+
+### New Features
+- Add ClusterFuzzLite fuzzing scaffold for cvx.simulator (#770)
+- Add Portfolio.trade_volume, the total traded value per timestamp (#364) (#848)
+
+### Bug Fixes
+- *(portfolio)* Correct Raises docstring and split __post_init__ concerns (#781)
+- Add PyPI classifiers and drop TRY003 noqa on exceptions (#791)
+- *(fuzzing)* Bundle scipy into frozen fuzz targets (#798)
+- Enforce 100% coverage and document the test-layout opt-out (#814)
+- Guard State.weights against a degenerate NAV (#844) (#847)
+- *(ci)* Exempt scipy from the license scan (#868)
+
+### Documentation
+- Add runnable examples to the public API and run doctests in CI (#815)
+- Describe the cvx.simulator package as it actually is (#816)
+- Add CLAUDE.md (#825)
+- Drop the Renovate entry from SECURITY.md (#831)
+- Fix dead README links (#833)
+- Link the private vulnerability report form in SECURITY.md (#874)
+- Add a contact address to SECURITY.md (#877)
+- Describe SECURITY.md as locally owned (#879) (#881)
+- Accept the maintainability index of portfolio.py and state.py (#878) (#882)
+
+### Dependencies
+- *(deps)* Use rhiza's downstream dependabot config (#863)
+
+### Maintenance
+- Chore(deps-dev)(deps-dev): bump the python-dependencies group with 4 updates (#769)
+- Chore(deps)(deps): bump the github-actions group with 3 updates (#773)
+- Chore(deps)(deps): bump the python-dependencies group with 2 updates (#772)
+- Update rhiza to v1.0.0 (#775)
+- Chore(deps)(deps): bump polars in the python-dependencies group (#776)
+- Chore(deps)(deps): bump the github-actions group with 12 updates (#777)
+- Chore(deps-dev)(deps-dev): bump marimo in the python-dependencies group (#778)
+- Update rhiza to v1.1.1 (#782)
+- *(portfolio)* Extract analytics surface into PortfolioAnalytics mixin (#784)
+- Update rhiza to v1.1.2 (#785)
+- *(utils)* Dedupe pandas/polars interpolation variants (#787)
+- Update rhiza to v1.1.3 (#788)
+- Chore(deps)(deps): bump the python-dependencies group with 3 updates (#792)
+- Chore(deps)(deps): bump the python-dependencies group with 2 updates (#794)
+- Chore(deps)(deps): bump the github-actions group with 13 updates (#793)
+- Chore(deps)(deps): bump docker/login-action in the github-actions group (#795)
+- Chore(deps)(deps): bump the python-dependencies group with 3 updates (#796)
+- Update rhiza to v1.2.5 (#797)
+- Chore(deps)(deps): bump the github-actions group with 4 updates (#800)
+- Chore(deps)(deps): bump the python-dependencies group with 2 updates (#801)
+- Update rhiza to v1.3.2 (#803)
+- Move bumpversion config into pyproject.toml (#804)
+- Chore(deps)(deps): bump pymdown-extensions from 10.21.3 to 11.0.1 (#805)
+- Update rhiza to v1.3.3 (#808)
+- Chore(deps)(deps): bump the github-actions group with 3 updates (#806)
+- Chore(deps)(deps): bump polars in the python-dependencies group (#807)
+- *(tests)* Group the interpolation tests by behaviour (#817)
+- Pin the PyPI publish action and drop the duplicate CodeQL workflow (#818)
+- Chore(deps)(deps): bump actions/checkout in the github-actions group (#819)
+- Migrate rhiza to v1.4.2 and recover the make layer's settings (#820)
+- Update rhiza to v1.5.0 (#821)
+- Prune exclude entries the template no longer ships (#822)
+- Drop the exclude entries for the retired mutation/fuzzing workflows (#823)
+- Remove the orphaned fuzz harness (#824)
+- Chore(deps-dev)(deps-dev): bump marimo in the python-dependencies group (#827)
+- Update rhiza to v1.6.0 (#828)
+- Update rhiza to v1.7.0 (#830)
+- Update rhiza to v1.7.1 (#832)
+- Chore(deps)(deps): bump polars in the python-dependencies group (#834)
+- Update rhiza to v1.7.2 (#835)
+- Chore(deps)(deps): bump jquantstats in the python-dependencies group (#837)
+- Update rhiza to v1.8.0 (#838)
+- Derive the project version from the newest git tag (#839)
+- Chore(deps)(deps): bump the python-dependencies group with 2 updates (#840)
+- Chore(deps)(deps): bump anyio from 4.12.1 to 4.14.2 (#841)
+- Chore(deps)(deps): bump pandas in the python-dependencies group (#842)
+- Chore(deps-dev)(deps-dev): bump the python-dependencies group with 2 updates (#843)
+- Chore(deps)(deps): bump the python-dependencies group with 2 updates (#850)
+- Chore(deps)(deps): bump the github-actions group with 9 updates (#851)
+- Chore(deps)(deps): bump the github-actions group with 7 updates (#852)
+- Chore(deps)(deps): bump jquantstats (#853)
+- Chore(deps)(deps): bump the github-actions group with 9 updates (#854)
+- Chore(deps)(deps): bump the python-dependencies group with 3 updates (#855)
+- Chore(deps-dev)(deps-dev): bump pytest (#856)
+- Update rhiza to v1.12.0 (#857)
+- Chore(deps)(deps): bump the github-actions group with 5 updates (#859)
+- Chore(deps)(deps): bump step-security/harden-runner (#860)
+- Chore(deps)(deps): bump pandas (#858)
+- Chore(deps-dev)(deps-dev): bump loguru (#861)
+- Chore(deps)(deps): bump step-security/harden-runner (#862)
+- Update rhiza to v1.14.0 (#864)
+- Update rhiza to v1.14.2 (#865)
+- Skip github.com blob links in the weekly link check (#866)
+- Update rhiza to v1.14.3 (drop rhiza_sync) (#867)
+- Chore(deps)(deps): bump the python-dependencies group with 3 updates (#869)
+- Chore(deps-dev)(deps-dev): bump marimo (#870)
+- Release from release.yml on the tag, and drop rhiza_release.yml (#871)
+- Chore(deps)(deps): bump docutils from 0.22.4 to 0.23.1 (#872)
+- Update rhiza to v1.15.4 (#873)
+- Match the main branch ruleset file to the live setting (#876)
+- Delete the unused devcontainer startup script (#875)
+
+### Other Changes
+- Sync Rhiza template v0.19.3 → v0.19.4 (#768)
+- Sync Rhiza template v0.19.4 → v0.19.6 (#771)
+- Sync Rhiza template v0.19.6 → v0.19.9 (#774)
+- Report coverage from the book, not coveralls (#799)
+- Remove the lint dependency group (#802)
+- Delete .clusterfuzzlite directory
+- Delete rhiza_fuzzing.yml
+- Delete .rhiza/history (#829)
+
 ## [1.5.3] - 2026-06-17
 
 ### Maintenance
@@ -19,11 +130,15 @@ and entries are generated from [Conventional Commits](https://www.conventionalco
 
 ### Other Changes
 - Sync Rhiza template v0.18.8 → v0.19.3 (#767)
+- Bump version 1.5.2 → 1.5.3
 
 ## [1.5.2] - 2026-06-04
 
 ### Bug Fixes
 - Set minimum pytest>=7.0 to avoid legacy build failure in lowest-dep CI
+
+### Dependencies
+- *(deps)* Bump python-dotenv in /.rhiza/requirements (#738)
 
 ### Maintenance
 - Chore(deps)(deps): bump the python-dependencies group with 3 updates (#737)
@@ -34,10 +149,12 @@ and entries are generated from [Conventional Commits](https://www.conventionalco
 - Chore(deps)(deps): bump the python-dependencies group with 4 updates (#744)
 - Chore(deps)(deps): bump idna from 3.11 to 3.15 (#745)
 - Chore(deps)(deps): bump pymdown-extensions from 10.21.2 to 10.21.3 (#746)
+- Bump rhiza template to v0.11.0 (#747)
 - Sync .github/workflows and .rhiza/tests from cvxrisk (#748)
 - Update via rhiza (#749)
 - Update rhiza to v0.15.2 (#751)
 - Remove stale .rej files from rhiza template sync
+- Bump rhiza to v0.15.3
 - Update rhiza to v0.17.0 (#752)
 - Update rhiza to v0.18.4 (#753)
 - Chore(deps)(deps): bump the python-dependencies group with 5 updates (#755)
@@ -1147,6 +1264,7 @@ and entries are generated from [Conventional Commits](https://www.conventionalco
 ## [0.8.0] - 2023-11-20
 
 ### Other Changes
+- Coverage
 - Merge pull request #205 from cvxgrp/main
 - Merge pull request #206 from cvxgrp/203-address-nans
 
@@ -1158,7 +1276,6 @@ and entries are generated from [Conventional Commits](https://www.conventionalco
 - Input data
 - Fmt
 - Input data
-- Coverage
 - Merge pull request #204 from cvxgrp/203-address-nans
 
 ## [0.7.8] - 2023-11-16
