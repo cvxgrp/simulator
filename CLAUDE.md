@@ -40,6 +40,7 @@ below summarises it.
 - `pyproject.toml` — project metadata, dependency groups, tool config, and the
   `[tool.rhiza-task]` table that configures the gates
 - `README.md`, `CHANGELOG.md`, `mkdocs.yml`, `CLAUDE.md`
+- `SECURITY.md` — excluded from the sync in `.rhiza/template.yml` and maintained here
 - `book/`, `web/` — notebooks and the assets they publish
 - `.rhiza/template.yml` — the template pin and the `profiles:`/`templates:`
   selection. The one file under `.rhiza/` this repo owns.
@@ -60,10 +61,10 @@ These are overwritten by the next sync. To change one, open a PR against
   appended. Repo targets belong in `local.mk`.
 - `.pre-commit-config.yaml`, `ruff.toml`, `pytest.ini`, `.bandit`,
   `.editorconfig`, `.python-version`, `cliff.toml` — tooling config
-- `LICENSE`, `SECURITY.md`, and the synced `docs/` pages
+- `LICENSE` and the synced `docs/` pages
 
-`SECURITY.md` in particular is synced here: an edit to it is drift the next sync
-reverts, and the `check-managed-files` pre-commit hook refuses the commit.
+An edit to any of these is drift the next sync reverts, and the
+`check-managed-files` pre-commit hook refuses the commit.
 
 ## Quality gates
 
