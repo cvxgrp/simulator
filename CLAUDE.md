@@ -60,7 +60,6 @@ These are overwritten by the next sync. To change one, open a PR against
   appended. Repo targets belong in `local.mk`.
 - `.pre-commit-config.yaml`, `ruff.toml`, `pytest.ini`, `.bandit`,
   `.editorconfig`, `.python-version`, `cliff.toml` — tooling config
-- `.devcontainer/` — the container definition
 - `LICENSE`, `SECURITY.md`, and the synced `docs/` pages
 
 `SECURITY.md` in particular is synced here: an edit to it is drift the next sync
