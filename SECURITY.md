@@ -21,9 +21,8 @@ We take security vulnerabilities seriously. If you discover a security issue, pl
 Instead, please report them via one of the following methods:
 
 1. **GitHub Security Advisories** (Preferred)
-   - Go to the Security Advisories page of this repository
-   - Click "New draft security advisory"
-   - Fill in the details and submit
+   - Open the [private vulnerability report form](https://github.com/cvxgrp/simulator/security/advisories/new)
+   - Fill in the details and submit; only the maintainers can see the report
 
 2. **Email**
    - Send details to the repository maintainers
