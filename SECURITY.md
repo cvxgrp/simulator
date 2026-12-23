@@ -25,7 +25,7 @@ Instead, please report them via one of the following methods:
    - Fill in the details and submit; only the maintainers can see the report
 
 2. **Email**
-   - Send details to the repository maintainers
+   - Send details to [thomas.schmelzer@gmail.com](mailto:thomas.schmelzer@gmail.com)
    - Include "SECURITY" in the subject line
 
 ### What to Include
