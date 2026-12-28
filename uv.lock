@@ -1344,7 +1344,7 @@ wheels = [
 
 [[package]]
 name = "tinycta"
-version = "0.14.0"
+version = "0.14.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cvx-linalg" },
@@ -1352,9 +1352,9 @@ dependencies = [
     { name = "polars" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/41/bc/eb2f076dd93c086b987e2ca16f8abd24d2deab3214627273aede2550e0a9/tinycta-0.14.0.tar.gz", hash = "sha256:926e589800bf32dee0f70ce11d6138b5db808883433c1f232f894a4b803571e8", size = 1702022, upload-time = "2026-07-17T06:18:35.519Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fe/6a/b230a6406adf992ee783a602890bfab9abe002c47510b4c146b47f031fda/tinycta-0.14.1.tar.gz", hash = "sha256:b25e8fa6bfd40f7eeef546f426abc61b3faa18e9ae85f8c78c05c448aaa4b934", size = 1657352, upload-time = "2026-12-20T10:58:23.658Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cc/88/5e24a0a9588f77b3dccc06dd1cff30acaab3976d2ed167aa3bc181eccbe3/tinycta-0.14.0-py3-none-any.whl", hash = "sha256:80d7af70fc134450dd3e719ff4727f2d1576a61a861b5065e227686f57a58fb0", size = 21675, upload-time = "2026-07-17T06:18:33.717Z" },
+    { url = "https://files.pythonhosted.org/packages/0b/57/9cb27c18bd28b3685f5e04be4f506f8852b6d356e43a2e9c17175e8bddf8/tinycta-0.14.1-py3-none-any.whl", hash = "sha256:4fafb759d75b1184cb83b9cda27533beaf8fa64cf330268e240314f18a93be5d", size = 27217, upload-time = "2026-12-20T10:58:22.185Z" },
 ]
 
 [[package]]
