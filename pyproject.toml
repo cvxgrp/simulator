@@ -23,7 +23,7 @@ classifiers = [
     "Topic :: Office/Business :: Financial :: Investment",
 ]
 dependencies = [
-    "jquantstats>=0.6.5",
+    "jquantstats>=0.14.0",
     "numpy>=2.3.4",
     "pandas>=2.2.3",
     # polars 1.x silently returns None from Series methods on Python 3.15
