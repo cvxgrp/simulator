@@ -373,3 +373,16 @@ def test_csv_route(prices_pl, prices):
 
     assert ppp.index.dtype == "datetime64[us]"
     assert np.all(np.array(ppp.dtypes) == np.dtype("float64"))
+
+
+def test_nav_leaves_the_aum_series_unchanged() -> None:
+    """Reading the NAV must not rename the Series the caller passed in as aum."""
+    dates = pd.date_range("2020-01-01", periods=3)
+    prices = pd.DataFrame({"A": [100.0, 101.0, 102.0]}, index=dates)
+    aum = pd.Series([1000.0, 1001.0, 1002.0], index=dates, name="mine")
+
+    nav = Portfolio(prices=prices, units=prices * 0 + 1, aum=aum).nav
+
+    assert aum.name == "mine"
+    pd.testing.assert_series_equal(nav, aum, check_names=False)
+    assert nav.name == "NAV"
