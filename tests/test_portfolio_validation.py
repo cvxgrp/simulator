@@ -93,3 +93,16 @@ def test_units_assets_not_in_prices():
     # Verify that initializing a Portfolio with these DataFrames raises a ValueError
     with pytest.raises(ValueError, match="`units` contains assets not present in `prices`"):
         Portfolio(prices=prices, units=units, aum=1000)
+
+
+def test_interior_gaps():
+    """Test that Portfolio rejects missing prices inside a series, but not at its ends."""
+    dates = pd.date_range("2020-01-01", periods=4)
+    prices = pd.DataFrame(index=dates, data={"A": [100.0, 110.0, None, 130.0], "B": [None, 10.0, 10.0, None]})
+    units = pd.DataFrame(1.0, index=dates, columns=["A", "B"])
+
+    with pytest.raises(ValueError, match=r"valid price of: A\. Fill them first"):
+        Portfolio(prices=prices, units=units, aum=1000)
+
+    portfolio = Portfolio(prices=prices.assign(A=[100.0, 110.0, 120.0, 130.0]), units=units, aum=1000)
+    assert portfolio.nav.iloc[-1] == pytest.approx(1030.0)

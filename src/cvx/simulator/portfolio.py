@@ -31,6 +31,7 @@ import pandas as pd
 from jquantstats.data import Data
 
 from ._analytics import PortfolioAnalytics
+from .utils.interpolation import reject_interior_gaps
 
 
 @dataclass(frozen=True)
@@ -108,6 +109,7 @@ class Portfolio(PortfolioAnalytics):
         The method checks that:
         - Both prices and units dataframes have monotonic increasing indices
         - Both prices and units dataframes have unique indices
+        - No price series has missing values between its first and last valid price
         - The index of units is a subset of the index of prices
         - The columns of units is a subset of the columns of prices
 
@@ -123,8 +125,8 @@ class Portfolio(PortfolioAnalytics):
     def _validate(self) -> None:
         """Validate the prices and units dataframes.
 
-        Checks that both frames have monotonic increasing, unique indices and
-        that the units index and columns are subsets of the prices index and
+        Checks that both frames have monotonic increasing, unique indices, that
+        no price series has gaps in the middle and that the units index and columns are subsets of the prices index and
         columns respectively.
 
         Raises:
@@ -141,6 +143,8 @@ class Portfolio(PortfolioAnalytics):
         for is_valid, message in index_checks:
             if not is_valid:
                 raise ValueError(message)
+
+        reject_interior_gaps(self.prices)
 
         missing_dates = self.units.index.difference(self.prices.index)
         if not missing_dates.empty:
