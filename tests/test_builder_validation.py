@@ -2,13 +2,13 @@
 
 This module contains tests for the validation checks in the Builder class's
 __post_init__ method, specifically testing error conditions for non-monotonic
-and non-unique indices.
+and non-unique indices, and for missing prices inside a series.
 """
 
 import pandas as pd
 import pytest
 
-from cvx.simulator import Builder
+from cvx.simulator import Builder, interpolate
 
 
 def test_non_monotonic_index():
@@ -39,3 +39,21 @@ def test_non_unique_index():
     # Verify that initializing a Builder with this DataFrame raises a ValueError
     with pytest.raises(ValueError, match="`prices` index must be unique"):
         Builder(prices=prices)
+
+
+def test_interior_gaps():
+    """Test that Builder rejects missing prices inside a series, but not at its ends.
+
+    The error names only the columns with interior gaps, and filling them with
+    interpolate, as the message suggests, makes the prices acceptable.
+    """
+    dates = pd.date_range("2020-01-01", periods=4)
+    prices = pd.DataFrame(
+        index=dates,
+        data={"A": [1.0, None, 3.0, 4.0], "B": [None, 2.0, 3.0, None], "C": [1.0, None, None, 4.0]},
+    )
+
+    with pytest.raises(ValueError, match=r"valid price of: A, C\. Fill them first"):
+        Builder(prices=prices)
+
+    assert Builder(prices=prices.apply(interpolate)).valid.all()

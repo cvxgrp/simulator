@@ -110,6 +110,7 @@ class Builder:
         The method performs several validations on the prices DataFrame:
         - Checks that the index is monotonically increasing
         - Checks that the index has unique values
+        - Checks that no column has missing values between its first and last valid price
 
         Returns:
         -------
@@ -122,6 +123,14 @@ class Builder:
 
         if not self.prices.index.is_unique:
             msg = "`prices` index must be unique."
+            raise ValueError(msg)
+
+        gaps = [str(name) for name, series in self.prices.items() if not valid(series)]
+        if gaps:
+            msg = (
+                f"`prices` has missing values between the first and last valid price of: {', '.join(gaps)}. "
+                "Fill them first, e.g. with `prices.apply(cvx.simulator.interpolate)`."
+            )
             raise ValueError(msg)
 
         self._state = State()
