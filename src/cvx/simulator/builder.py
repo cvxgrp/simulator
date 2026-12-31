@@ -254,7 +254,7 @@ class Builder:
         return self._units.loc[self._state.time]
 
     @position.setter
-    def position(self, position: pd.Series) -> None:
+    def position(self, position: np.ndarray | pd.Series) -> None:
         """Set the current position of the portfolio.
 
         This setter updates the position (number of units) for each asset in the portfolio
@@ -262,8 +262,9 @@ class Builder:
 
         Parameters
         ----------
-        position : pd.Series
-            A pandas Series containing the new position (number of units) for each asset
+        position : np.ndarray | pd.Series
+            The new position (number of units) for each asset. A Series is matched
+            by asset name, an array has to follow the order of ``state.assets``
 
         Returns:
         -------
@@ -272,6 +273,26 @@ class Builder:
         """
         self._units.loc[self._state.time, self._state.assets] = position
         self._state.position = position
+
+    def _units_from_cash(self, cash: np.ndarray | pd.Series) -> np.ndarray | pd.Series:
+        """Convert cash values into units at the current prices.
+
+        A Series is matched to the prices by asset name, an array by order.
+
+        Raises:
+        ------
+        ValueError
+            If a Series names an asset that is not in the prices
+
+        """
+        if not isinstance(cash, pd.Series):
+            return cash / self.current_prices
+
+        unknown = cash.index.difference(self.prices.columns)
+        if not unknown.empty:
+            msg = f"The index contains assets not present in `prices`: {unknown.tolist()}"
+            raise ValueError(msg)
+        return cash / self._state.prices[self._state.assets]
 
     @property
     def cashposition(self) -> pd.Series:
@@ -296,7 +317,7 @@ class Builder:
         return self.position * self.current_prices
 
     @cashposition.setter
-    def cashposition(self, cashposition: pd.Series) -> None:
+    def cashposition(self, cashposition: np.ndarray | pd.Series) -> None:
         """Set the current cash value of each position in the portfolio.
 
         This setter updates the cash value of each position and automatically
@@ -304,9 +325,9 @@ class Builder:
 
         Parameters
         ----------
-        cashposition : pd.Series
-            A pandas Series containing the new cash value for each position,
-            indexed by asset
+        cashposition : np.ndarray | pd.Series
+            The new cash value for each position. A Series is matched by asset
+            name, an array has to follow the order of ``state.assets``
 
         Returns:
         -------
@@ -319,7 +340,7 @@ class Builder:
         position = cashposition / prices
 
         """
-        self.position = cashposition / self.current_prices
+        self.position = self._units_from_cash(cashposition)
 
     @property
     def units(self) -> pd.DataFrame:
@@ -414,7 +435,7 @@ class Builder:
         return np.asarray(self._state.weights[self._state.assets])
 
     @weights.setter
-    def weights(self, weights: np.ndarray) -> None:
+    def weights(self, weights: np.ndarray | pd.Series) -> None:
         """Set the current portfolio weights for each asset.
 
         This setter updates the portfolio weights and automatically converts
@@ -422,8 +443,9 @@ class Builder:
 
         Parameters
         ----------
-        weights : np.array
-            An array of weights for each asset in the portfolio
+        weights : np.ndarray | pd.Series
+            The weight of each asset in the portfolio. A Series is matched by
+            asset name, an array has to follow the order of ``state.assets``
 
         Returns:
         -------
@@ -460,7 +482,7 @@ class Builder:
         2020-01-04  4.90   9.8971
 
         """
-        self.position = self._state.nav * weights / self.current_prices
+        self.position = self._units_from_cash(self._state.nav * weights)
 
     @property
     def aum(self) -> pd.Series:
