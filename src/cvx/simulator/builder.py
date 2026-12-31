@@ -24,7 +24,7 @@ import polars as pl
 
 from .portfolio import Portfolio
 from .state import State
-from .utils.interpolation import reject_interior_gaps, valid
+from .utils.interpolation import reject_interior_gaps, reject_zero_or_infinite, valid
 
 
 def polars2pandas(dframe: pl.DataFrame, date_col: str = "date") -> pd.DataFrame:
@@ -111,6 +111,7 @@ class Builder:
         - Checks that the index is monotonically increasing
         - Checks that the index has unique values
         - Checks that no column has missing values between its first and last valid price
+        - Checks that no price is zero or infinite
 
         Returns:
         -------
@@ -126,6 +127,7 @@ class Builder:
             raise ValueError(msg)
 
         reject_interior_gaps(self.prices)
+        reject_zero_or_infinite(self.prices)
 
         self._state = State()
 

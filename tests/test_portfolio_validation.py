@@ -106,3 +106,19 @@ def test_interior_gaps():
 
     portfolio = Portfolio(prices=prices.assign(A=[100.0, 110.0, 120.0, 130.0]), units=units, aum=1000)
     assert portfolio.nav.iloc[-1] == pytest.approx(1030.0)
+
+
+def test_zero_and_infinite_prices():
+    """Test that Portfolio names every column with a zero or infinite price, and accepts negative ones."""
+    dates = pd.date_range("2020-01-01", periods=2)
+    prices = pd.DataFrame(
+        index=dates,
+        data={"A": [1.0, 0.0], "B": [1.0, 2.0], "C": [float("inf"), 1.0], "D": [1.0, -float("inf")], "E": [-1.0, 1.0]},
+    )
+    units = pd.DataFrame(1.0, index=dates, columns=prices.columns)
+
+    with pytest.raises(ValueError, match=r"zero or infinite values in: A, C, D\."):
+        Portfolio(prices=prices, units=units, aum=1000)
+
+    portfolio = Portfolio(prices=prices[["B", "E"]], units=units[["B", "E"]], aum=1000)
+    assert portfolio.nav.iloc[-1] == pytest.approx(1003.0)

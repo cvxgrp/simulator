@@ -330,3 +330,31 @@ def reject_interior_gaps(prices: pd.DataFrame) -> None:
             "Fill them first, e.g. with `prices.apply(cvx.simulator.interpolate)`."
         )
         raise ValueError(msg)
+
+
+def reject_zero_or_infinite(prices: pd.DataFrame) -> None:
+    """Raise if a price is zero or infinite, as no position can be derived from it.
+
+    Parameters
+    ----------
+    prices : pd.DataFrame
+        The prices to check, with one column per asset
+
+    Raises:
+    ------
+    ValueError
+        If any column has such a price. The message names all of them
+
+    Examples:
+    --------
+    >>> import pandas as pd
+    >>> reject_zero_or_infinite(pd.DataFrame({"A": [1.0, 0.0], "B": [1.0, 2.0]}))
+    Traceback (most recent call last):
+        ...
+    ValueError: `prices` has zero or infinite values in: A.
+
+    """
+    bad = [str(name) for name, series in prices.items() if series.isin([0.0, float("inf"), float("-inf")]).any()]
+    if bad:
+        msg = f"`prices` has zero or infinite values in: {', '.join(bad)}."
+        raise ValueError(msg)

@@ -57,3 +57,17 @@ def test_interior_gaps():
         Builder(prices=prices)
 
     assert Builder(prices=prices.apply(interpolate)).valid.all()
+
+
+def test_zero_and_infinite_prices():
+    """Test that Builder names every column with a zero or infinite price, and accepts negative ones."""
+    dates = pd.date_range("2020-01-01", periods=2)
+    prices = pd.DataFrame(
+        index=dates,
+        data={"A": [1.0, 0.0], "B": [1.0, 2.0], "C": [float("inf"), 1.0], "D": [1.0, -float("inf")], "E": [-1.0, 1.0]},
+    )
+
+    with pytest.raises(ValueError, match=r"zero or infinite values in: A, C, D\."):
+        Builder(prices=prices)
+
+    assert Builder(prices=prices[["B", "E"]]).valid.all()
