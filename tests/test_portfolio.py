@@ -386,3 +386,28 @@ def test_nav_leaves_the_aum_series_unchanged() -> None:
     assert aum.name == "mine"
     pd.testing.assert_series_equal(nav, aum, check_names=False)
     assert nav.name == "NAV"
+
+
+def test_from_cashpos_prices_without_a_price() -> None:
+    """A cash position without a price yields NaN units and finite trades."""
+    dates = pd.date_range("2020-01-01", periods=4)
+    prices = pd.DataFrame({"A": [np.nan, 110.0, 120.0, 130.0], "B": [10.0] * 4}, index=dates)
+    cashposition = pd.DataFrame(100.0, index=dates, columns=["A", "B"])
+
+    portfolio = Portfolio.from_cashpos_prices(prices=prices, cashposition=cashposition, aum=1000.0)
+
+    pd.testing.assert_frame_equal(portfolio.units, 100.0 / prices)
+    assert np.isfinite(portfolio.trade_volume).all()
+    assert portfolio.trade_volume.iloc[1] == pytest.approx(100.0)
+    assert not np.isinf(portfolio.turnover_relative.to_numpy()).any()
+
+
+def test_from_cashpos_prices_without_a_cash_position() -> None:
+    """A missing cash position still means holding no units."""
+    dates = pd.date_range("2020-01-01", periods=2)
+    prices = pd.DataFrame({"A": [100.0, 110.0], "B": [10.0, 10.0]}, index=dates)
+    cashposition = pd.DataFrame({"A": [np.nan, 110.0]}, index=dates)
+
+    units = Portfolio.from_cashpos_prices(prices=prices, cashposition=cashposition, aum=1000.0).units
+
+    pd.testing.assert_frame_equal(units, pd.DataFrame({"A": [0.0, 1.0], "B": [0.0, 0.0]}, index=dates))
