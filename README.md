@@ -75,7 +75,8 @@ we construct the actual portfolio.
 
 ### Loop through time
 
-We have overloaded the `__iter__` and `__setitem__` methods to create a custom loop.
+We have overloaded the `__iter__` method to create a custom loop. In each step you set
+the holdings through the builder's `position`, `cashposition` or `weights` property.
 Let's start with a first strategy. Each day we choose two names from the
 universe at random.
 Buy one (say 0.1 of your portfolio wealth) and short one the same amount.
