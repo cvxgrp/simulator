@@ -239,8 +239,8 @@ class Portfolio(PortfolioAnalytics):
             profit = (self.cashposition.shift(1) * self.returns.fillna(0.0)).sum(axis=1)
             series = profit.cumsum() + self.aum
 
-        series.name = "NAV"
-        return series
+        # rename returns a new Series, so a Series passed in as `aum` keeps its name
+        return series.rename("NAV")
 
     @property
     def profit(self) -> pd.Series:
