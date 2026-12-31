@@ -233,6 +233,21 @@ def test_iteration_state(builder: Builder) -> None:
         )
 
 
+def test_every_loop_starts_afresh() -> None:
+    """A second loop over the same builder must not inherit the state of the first."""
+    prices = pd.DataFrame({"A": [100.0, 110.0, 120.0]}, index=pd.date_range("2020-01-01", periods=3))
+    b = Builder(prices=prices, initial_aum=1000.0)
+
+    for _ in range(2):
+        seen = []
+        for (_t, state), units in zip(b, (1.0, 5.0, 9.0), strict=True):
+            seen.append((state.nav, state.days))
+            b.position = pd.Series({"A": units})
+            b.aum = state.aum
+
+        assert seen == [(1000.0, 0), (1010.0, 1), (1060.0, 1)]
+
+
 def test_valid(builder: Builder) -> None:
     """Test that all assets in the Builder have valid price data.
 

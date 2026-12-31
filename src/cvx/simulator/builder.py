@@ -232,7 +232,13 @@ class Builder:
 
         taking into account the stock prices at each interval.
 
+        Every loop starts afresh from ``initial_aum``, without a position. Units and
+        AUM recorded by an earlier loop are kept until they are overwritten.
+
         """
+        self._state = State()
+        self._state.aum = self.initial_aum
+
         for t in self.index:
             # update the current prices for the portfolio
             self._state.prices = self.prices.loc[t]
