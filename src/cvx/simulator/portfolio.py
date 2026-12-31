@@ -50,7 +50,8 @@ class Portfolio(PortfolioAnalytics):
     units : pd.DataFrame
         DataFrame of asset positions (units) over time, with dates as index and assets as columns
     aum : Union[float, pd.Series]
-        Assets under management, either as a constant float or as a Series over time
+        Assets under management, either as a constant float or as a Series over time,
+        with the same dates as the prices
 
     Examples:
     --------
@@ -113,6 +114,7 @@ class Portfolio(PortfolioAnalytics):
         - No price is zero or infinite
         - The index of units is a subset of the index of prices
         - The columns of units is a subset of the columns of prices
+        - The index of an aum series is the index of prices
 
         Raises:
         ------
@@ -129,7 +131,7 @@ class Portfolio(PortfolioAnalytics):
         Checks that no price is zero or infinite, that both frames have monotonic
         increasing, unique indices, that
         no price series has gaps in the middle and that the units index and columns are subsets of the prices index and
-        columns respectively.
+        columns respectively. If aum is a series, its index has to be the prices index.
 
         Raises:
         ------
@@ -158,6 +160,12 @@ class Portfolio(PortfolioAnalytics):
         if not missing_assets.empty:
             msg = f"`units` contains assets not present in `prices`: {missing_assets.tolist()}"
             raise ValueError(msg)
+
+        if isinstance(self.aum, pd.Series):
+            dates = self.aum.index
+            if len(dates) != len(self.prices.index) or not (dates == self.prices.index).all():
+                msg = "`aum` index must be the same as the `prices` index."
+                raise ValueError(msg)
 
     @property
     def index(self) -> list[datetime]:

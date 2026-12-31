@@ -95,6 +95,20 @@ def test_units_assets_not_in_prices():
         Portfolio(prices=prices, units=units, aum=1000)
 
 
+@pytest.mark.parametrize("change", [lambda s: s.iloc[:2], lambda s: s.shift(400, freq="D"), lambda s: s.iloc[::-1]])
+def test_aum_index_differs_from_prices(change):
+    """Test that Portfolio rejects an aum series that is too short, shifted or in another order."""
+    dates = pd.date_range("2020-01-01", periods=3)
+    prices = pd.DataFrame(index=dates, data={"A": [1.0, 2.0, 4.0]})
+    aum = pd.Series([100.0, 101.0, 103.0], index=dates)
+
+    with pytest.raises(ValueError, match="`aum` index must be the same as the `prices` index"):
+        Portfolio(prices=prices, units=prices * 0 + 1, aum=change(aum))
+
+    portfolio = Portfolio(prices=prices, units=prices * 0 + 1, aum=aum)
+    assert portfolio.weights["A"].tolist() == pytest.approx([1 / 100, 2 / 101, 4 / 103])
+
+
 def test_interior_gaps():
     """Test that Portfolio rejects missing prices inside a series, but not at its ends."""
     dates = pd.date_range("2020-01-01", periods=4)
