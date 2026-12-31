@@ -308,7 +308,7 @@ def test_series_skips_assets_without_a_price(attribute: str) -> None:
     assert b.units.iloc[0]["B"] == pytest.approx(0.05)
 
 
-@pytest.mark.parametrize("attribute", ["weights", "cashposition"])
+@pytest.mark.parametrize("attribute", ["weights", "cashposition", "position"])
 def test_series_with_unknown_assets_is_rejected(attribute: str) -> None:
     """A Series without asset names, or with a misspelt one, must raise."""
     prices = pd.DataFrame({"A": [100.0], "B": [10.0]}, index=pd.date_range("2020-01-01", periods=1))
@@ -317,6 +317,10 @@ def test_series_with_unknown_assets_is_rejected(attribute: str) -> None:
     for _ in b:
         with pytest.raises(ValueError, match=r"not present in `prices`: \[0, 1\]"):
             setattr(b, attribute, pd.Series([0.5, 0.5]))
+        with pytest.raises(ValueError, match=r"not present in `prices`: \['X'\]"):
+            setattr(b, attribute, pd.Series({"A": 0.5, "X": 0.5}))
+
+    assert b.units.isna().all(axis=None)
 
 
 def test_cashposition_covers_assets_without_a_price() -> None:
