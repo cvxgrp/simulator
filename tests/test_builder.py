@@ -262,3 +262,43 @@ def test_intervals(builder: Builder) -> None:
     """
     x = builder.intervals
     assert x["last"].loc["G"] == pd.Timestamp("2015-04-22")
+
+
+@pytest.mark.parametrize(
+    ("attribute", "values"),
+    [("weights", {"A": 0.8, "B": 0.2}), ("cashposition", {"A": 800.0, "B": 200.0})],
+)
+@pytest.mark.parametrize("order", [["A", "B"], ["B", "A"]])
+def test_series_is_matched_by_asset_name(attribute: str, values: dict[str, float], order: list[str]) -> None:
+    """The order of a Series must not decide which asset is bought."""
+    prices = pd.DataFrame({"A": [100.0], "B": [10.0]}, index=pd.date_range("2020-01-01", periods=1))
+    b = Builder(prices=prices, initial_aum=1000.0)
+
+    for _ in b:
+        setattr(b, attribute, pd.Series(values)[order])
+
+    assert b.units.iloc[0].to_dict() == pytest.approx({"A": 8.0, "B": 20.0})
+
+
+@pytest.mark.parametrize("attribute", ["weights", "cashposition"])
+def test_series_skips_assets_without_a_price(attribute: str) -> None:
+    """A Series may cover the whole universe; assets without a price are not bought."""
+    prices = pd.DataFrame({"A": [np.nan], "B": [10.0]}, index=pd.date_range("2020-01-01", periods=1))
+    b = Builder(prices=prices, initial_aum=1.0)
+
+    for _ in b:
+        setattr(b, attribute, pd.Series({"A": 0.5, "B": 0.5}))
+
+    assert np.isnan(b.units.iloc[0]["A"])
+    assert b.units.iloc[0]["B"] == pytest.approx(0.05)
+
+
+@pytest.mark.parametrize("attribute", ["weights", "cashposition"])
+def test_series_with_unknown_assets_is_rejected(attribute: str) -> None:
+    """A Series without asset names, or with a misspelt one, must raise."""
+    prices = pd.DataFrame({"A": [100.0], "B": [10.0]}, index=pd.date_range("2020-01-01", periods=1))
+    b = Builder(prices=prices, initial_aum=1000.0)
+
+    for _ in b:
+        with pytest.raises(ValueError, match=r"not present in `prices`: \[0, 1\]"):
+            setattr(b, attribute, pd.Series([0.5, 0.5]))
