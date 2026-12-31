@@ -276,9 +276,24 @@ class Builder:
         -------
         None
 
+        Raises:
+        ------
+        ValueError
+            If a Series names an asset that is not in the prices
+
         """
+        if isinstance(position, pd.Series):
+            self._reject_unknown_assets(position)
+
         self._units.loc[self._state.time, self._state.assets] = position
         self._state.position = position
+
+    def _reject_unknown_assets(self, series: pd.Series) -> None:
+        """Raise ``ValueError`` if a Series names an asset that is not in the prices."""
+        unknown = series.index.difference(self.prices.columns)
+        if not unknown.empty:
+            msg = f"The index contains assets not present in `prices`: {unknown.tolist()}"
+            raise ValueError(msg)
 
     def _units_from_cash(self, cash: np.ndarray | pd.Series) -> np.ndarray | pd.Series:
         """Convert cash values into units at the current prices.
@@ -294,10 +309,7 @@ class Builder:
         if not isinstance(cash, pd.Series):
             return cash / self.current_prices
 
-        unknown = cash.index.difference(self.prices.columns)
-        if not unknown.empty:
-            msg = f"The index contains assets not present in `prices`: {unknown.tolist()}"
-            raise ValueError(msg)
+        self._reject_unknown_assets(cash)
         return cash / self._state.prices[self._state.assets]
 
     @property
