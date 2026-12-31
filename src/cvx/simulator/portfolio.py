@@ -609,7 +609,7 @@ class Portfolio(PortfolioAnalytics):
         -----
         The units are calculated by dividing the cash positions by the prices.
         This is useful when you have the monetary value of each position rather
-        than the number of units.
+        than the number of units. Where a price is missing, the units are NaN.
 
         Examples:
         --------
@@ -637,5 +637,6 @@ class Portfolio(PortfolioAnalytics):
         2020-01-04  4.8544   9.8039
 
         """
-        units = cashposition.div(prices, fill_value=0.0)
+        # fill_value also turns a missing price into 0, so mask those units
+        units = cashposition.div(prices, fill_value=0.0).where(prices.notna())
         return cls(prices=prices, units=units, aum=aum)
