@@ -317,3 +317,14 @@ def test_series_with_unknown_assets_is_rejected(attribute: str) -> None:
     for _ in b:
         with pytest.raises(ValueError, match=r"not present in `prices`: \[0, 1\]"):
             setattr(b, attribute, pd.Series([0.5, 0.5]))
+
+
+def test_cashposition_covers_assets_without_a_price() -> None:
+    """Reading the cash position works when an asset has no price; its value is NaN."""
+    prices = pd.DataFrame({"A": [np.nan], "B": [10.0], "C": [5.0]}, index=pd.date_range("2020-01-01", periods=1))
+    b = Builder(prices=prices, initial_aum=1.0)
+
+    for _ in b:
+        b.position = np.ones(2)
+        expected = pd.Series({"A": np.nan, "B": 10.0, "C": 5.0})
+        pd.testing.assert_series_equal(b.cashposition, expected, check_names=False)
