@@ -311,7 +311,7 @@ class Builder:
         -------
         pd.Series
             A pandas Series containing the cash value of each position,
-            indexed by asset
+            indexed by asset. It is NaN for an asset without a price
 
         Notes:
         -----
@@ -320,7 +320,7 @@ class Builder:
         of each invested position.
 
         """
-        return self.position * self.current_prices
+        return self.position * self._state.prices
 
     @cashposition.setter
     def cashposition(self, cashposition: np.ndarray | pd.Series) -> None:
