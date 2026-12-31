@@ -24,7 +24,7 @@ import polars as pl
 
 from .portfolio import Portfolio
 from .state import State
-from .utils.interpolation import valid
+from .utils.interpolation import reject_interior_gaps, valid
 
 
 def polars2pandas(dframe: pl.DataFrame, date_col: str = "date") -> pd.DataFrame:
@@ -125,13 +125,7 @@ class Builder:
             msg = "`prices` index must be unique."
             raise ValueError(msg)
 
-        gaps = [str(name) for name, series in self.prices.items() if not valid(series)]
-        if gaps:
-            msg = (
-                f"`prices` has missing values between the first and last valid price of: {', '.join(gaps)}. "
-                "Fill them first, e.g. with `prices.apply(cvx.simulator.interpolate)`."
-            )
-            raise ValueError(msg)
+        reject_interior_gaps(self.prices)
 
         self._state = State()
 

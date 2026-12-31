@@ -302,3 +302,31 @@ def valid_df_pl(df: pl.DataFrame) -> bool:
     """
     # Check each column
     return all(valid_pl(df[col]) for col in df.columns)
+
+
+def reject_interior_gaps(prices: pd.DataFrame) -> None:
+    """Raise if a price series has missing values between its first and last valid price.
+
+    Parameters
+    ----------
+    prices : pd.DataFrame
+        The prices to check, with one column per asset
+
+    Raises:
+    ------
+    ValueError
+        If any column has such a gap. The message names all of them
+
+    Examples:
+    --------
+    >>> import pandas as pd
+    >>> reject_interior_gaps(pd.DataFrame({"A": [None, 1.0, 2.0], "B": [1.0, 2.0, None]}))
+
+    """
+    gaps = [str(name) for name, series in prices.items() if not valid(series)]
+    if gaps:
+        msg = (
+            f"`prices` has missing values between the first and last valid price of: {', '.join(gaps)}. "
+            "Fill them first, e.g. with `prices.apply(cvx.simulator.interpolate)`."
+        )
+        raise ValueError(msg)
