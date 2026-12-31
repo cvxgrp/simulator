@@ -69,7 +69,8 @@ Prices have to be valid, there may be NaNs only at the beginning and the end of
 each column in the frame.
 There can be no NaNs hiding in the middle of any time series.
 
-It is also possible to specify a model for trading costs.
+There is no built-in model for trading costs. To include them, subtract them
+from `state.aum` when you set the builder's `aum` in the loop.
 The builder helps to fill up the frame of positions. Only once done
 we construct the actual portfolio.
 
@@ -77,18 +78,15 @@ we construct the actual portfolio.
 
 We have overloaded the `__iter__` method to create a custom loop. In each step you set
 the holdings through the builder's `position`, `cashposition` or `weights` property.
-Let's start with a first strategy. Each day we choose two names from the
-universe at random.
-Buy one (say 0.1 of your portfolio wealth) and short one the same amount.
+Let's start with a first strategy. Each day we buy the first asset
+(say 0.1 of the portfolio wealth) and short the second by the same amount.
 
 ```python
 import numpy as np
 
-np.random.seed(42)  # Set seed for reproducibility
-
 for t, state in b:
-    # pick two assets deterministically for doctest
-    pair = ["A", "B"]  # Use first two assets instead of random choice
+    # buy the first asset, short the second
+    pair = ["A", "B"]
     # compute the pair
     units = pd.Series(index=state.assets, data=0.0)
     units[pair] = [state.nav, -state.nav] / state.prices[pair].values
@@ -96,8 +94,16 @@ for t, state in b:
     b.position = 0.1 * units
     # Do not apply trading costs
     b.aum = state.aum
-    # Check the final positions
-    b.units.iloc[-1][["A", "B"]]
+
+# Check the final positions
+print(b.units.iloc[-1].round(2).to_string())
+```
+
+```result
+A     951.41
+B   -1884.87
+C       0.00
+D       0.00
 ```
 
 
@@ -120,7 +126,14 @@ for t, state in b2:
     b2.aum = state.aum
 
 # Check the final positions
-b2.units.iloc[-1]
+print(b2.units.iloc[-1].round(2).to_string())
+```
+
+```result
+A    2508.94
+B    4970.54
+C    1254.47
+D    3334.67
 ```
 
 
@@ -137,8 +150,15 @@ for t, state in b3:
     b3.weights = np.ones(4) * 0.25
     b3.aum = state.aum
 
-    # Check the final positions
-b3.units.iloc[-1]
+# Check the final positions
+print(b3.units.iloc[-1].round(2).to_string())
+```
+
+```result
+A    2508.94
+B    4970.54
+C    1254.47
+D    3334.67
 ```
 
 
@@ -156,7 +176,11 @@ for t, state in b3:
 # Build the portfolio from one of our builders
 portfolio = b3.build()
 # Verify the portfolio was created successfully
-type(portfolio).__name__
+print(type(portfolio).__name__)
+```
+
+```result
+Portfolio
 ```
 
 
@@ -173,8 +197,17 @@ for t, state in b3:
     b3.aum = state.aum
 
 portfolio = b3.build()
+print(portfolio.nav.round(2).to_string())
 ```
 
+```result
+2020-01-01    1000000.00
+2020-01-02    1015833.33
+2020-01-03    1024105.16
+2020-01-04    1029096.24
+2020-01-05    1053754.39
+Freq: D
+```
 
 It is possible to generate a snapshot of the portfolio:
 
@@ -187,6 +220,11 @@ portfolio = b3.build()
 
 # Generate a snapshot (returns a plotly figure)
 fig = portfolio.snapshot()
+print(type(fig).__name__)
+```
+
+```result
+Figure
 ```
 
 
