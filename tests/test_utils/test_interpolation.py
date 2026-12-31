@@ -76,6 +76,14 @@ def test_interior_nulls_carry_the_previous_value_polars() -> None:
     assert result.to_list() == [1.0, 1.0, 1.0, 4.0]
 
 
+def test_interior_nan_carries_the_previous_value_polars() -> None:
+    """NaN is filled like null, and both survive at the edges."""
+    nan = float("nan")
+    result = interpolate(pl.Series([nan, None, 1.0, nan, None, 4.0, None, nan]))
+
+    assert result.equals(pl.Series([nan, None, 1.0, 1.0, 1.0, 4.0, None, nan]))
+
+
 def test_all_null_series_is_returned_unchanged_polars() -> None:
     """With no valid observation there is nothing to carry forward."""
     result = interpolate(pl.Series([None, None, None]))

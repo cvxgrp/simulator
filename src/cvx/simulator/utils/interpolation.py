@@ -30,9 +30,11 @@ def _check_series_type(ts: object) -> None:
         raise TypeError(msg)
 
 
-def _pl_non_null_indices(ts: pl.Series) -> pl.Series:
-    """Return the positions of the non-null entries in ``ts``, in ascending order."""
-    return ts.is_not_null().arg_true()
+def _pl_observed(ts: pl.Series) -> pl.Series:
+    """Return a mask of the entries in ``ts`` that are neither null nor NaN."""
+    if ts.dtype.is_float():
+        return ts.is_not_null() & ts.is_not_nan()
+    return ts.is_not_null()
 
 
 def interpolate(ts: pd.Series | pl.Series) -> pd.Series | pl.Series:
@@ -126,7 +128,8 @@ def interpolate_pl(ts: pl.Series) -> pl.Series:
     """Interpolate missing values in a polars time series between the first and last valid indices.
 
     This function fills forward (ffill) missing values in a time series, but only
-    between the first and last valid indices. Values outside this range remain null.
+    between the first and last valid indices. NaN counts as missing, like null.
+    Values outside this range remain unchanged.
 
     Parameters
     ----------
@@ -155,13 +158,14 @@ def interpolate_pl(ts: pl.Series) -> pl.Series:
 
     """
     # Find first and last valid indices
-    non_null_indices = _pl_non_null_indices(ts)
+    observed = _pl_observed(ts)
+    observed_indices = observed.arg_true()
 
-    if len(non_null_indices) == 0:
+    if len(observed_indices) == 0:
         return ts
 
-    first = non_null_indices[0]
-    last = non_null_indices[-1]
+    first = observed_indices[0]
+    last = observed_indices[-1]
 
     # Create a new series with the same length as the original
     values = ts.to_list()
@@ -169,9 +173,9 @@ def interpolate_pl(ts: pl.Series) -> pl.Series:
     # Fill forward within the slice between first and last valid indices
     current_value = None
     for i in range(first, last + 1):
-        if values[i] is not None:
+        if observed[i]:
             current_value = values[i]
-        elif current_value is not None:
+        else:
             values[i] = current_value
 
     # Create a new series with the filled values
@@ -181,8 +185,8 @@ def interpolate_pl(ts: pl.Series) -> pl.Series:
 def valid_pl(ts: pl.Series) -> bool:
     """Check if a polars time series has no missing values between the first and last valid indices.
 
-    This function verifies that a time series doesn't have any null values in the middle.
-    It's acceptable to have nulls at the beginning or end of the series.
+    This function verifies that a time series doesn't have any null or NaN values in the middle.
+    It's acceptable to have them at the beginning or end of the series.
 
     Parameters
     ----------
@@ -206,17 +210,17 @@ def valid_pl(ts: pl.Series) -> bool:
     False
 
     """
-    # Get indices of non-null values
-    non_null_indices = _pl_non_null_indices(ts)
+    # Get indices of values that are neither null nor NaN
+    observed_indices = _pl_observed(ts).arg_true()
 
-    if len(non_null_indices) <= 1:
+    if len(observed_indices) <= 1:
         return True
 
-    # The series is valid when the non-null values form a contiguous run: their
-    # count equals the span between the first and last non-null index (inclusive).
-    first = non_null_indices[0]
-    last = non_null_indices[-1]
-    return bool(len(non_null_indices) == last - first + 1)
+    # The series is valid when the observed values form a contiguous run: their
+    # count equals the span between the first and last observed index (inclusive).
+    first = observed_indices[0]
+    last = observed_indices[-1]
+    return bool(len(observed_indices) == last - first + 1)
 
 
 def interpolate_df_pl(df: pl.DataFrame) -> pl.DataFrame:
@@ -224,7 +228,8 @@ def interpolate_df_pl(df: pl.DataFrame) -> pl.DataFrame:
 
     This function applies interpolate_pl to each column of a DataFrame,
     filling forward (ffill) missing values in each column, but only
-    between the first and last valid indices. Values outside this range remain null.
+    between the first and last valid indices. NaN counts as missing, like null.
+    Values outside this range remain unchanged.
 
     Parameters
     ----------
@@ -269,8 +274,8 @@ def interpolate_df_pl(df: pl.DataFrame) -> pl.DataFrame:
 def valid_df_pl(df: pl.DataFrame) -> bool:
     """Check if a polars DataFrame has no missing values between the first and last valid indices for each column.
 
-    This function verifies that each column in the DataFrame doesn't have any null values in the middle.
-    It's acceptable to have nulls at the beginning or end of each column.
+    This function verifies that each column in the DataFrame doesn't have any null or NaN values in the middle.
+    It's acceptable to have them at the beginning or end of each column.
 
     Parameters
     ----------

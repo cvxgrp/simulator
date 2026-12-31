@@ -43,6 +43,15 @@ def test_edge_gaps_are_valid_but_interior_gaps_are_not_polars() -> None:
     assert not valid(pl.Series([1, 2, None, 4, 5]))
 
 
+def test_nan_counts_as_missing_polars() -> None:
+    """Polars keeps NaN apart from null, but both mean that a value is missing."""
+    nan = float("nan")
+
+    assert valid(pl.Series([nan, None, 1.0, 2.0, None, nan]))
+    assert not valid(pl.Series([1.0, nan, 3.0]))
+    assert not valid_df_pl(pl.DataFrame({"A": [1.0, 2.0, 3.0], "B": [1.0, nan, 3.0]}))
+
+
 def test_valid_dispatches_polars_input_to_valid_pl() -> None:
     """`valid` on a polars Series must agree with calling `valid_pl` directly.
 
